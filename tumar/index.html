@@ -498,7 +498,7 @@ function vOverview(){
   </div>
   <h3 style="font-family:var(--display);font-size:19px;color:var(--navy);margin:6px 0 14px">${T(L('Маршрут программы — один цикл','Programme route — one cycle'))}</h3>
   <div class="card" style="padding:6px 6px 14px"><div class="flight"><div class="flight-line"><div class="fp-spine"></div>
-    ${MODULES.map(m=>`<div class="station ${m.clash?'clash':''}"><div class="pin">${m.ico}</div><div class="mn">${T(m.n).split(' ')[1]}</div><div class="ct">${T(m.city)}</div><div class="dt">${T(m.date)}</div><div class="tp">${esc(T(m.topic))}</div></div>`).join('')}
+    ${MODULES.map((m,i)=>`<div class="station ${m.clash?'clash':''}"><div class="pin">${m.ico}</div><div class="mn">${T(m.n).split(' ')[1]}</div><div class="ct">${T(m.city)}</div><div class="dt">${T(m.date)}</div><div class="tp">${esc(T(m.topic))}</div><button class="ib" style="margin-top:6px;font-size:11px" onclick="editModule(${i})">✏️ ${T(L('Изменить','Edit'))}</button></div>`).join('')}
   </div></div></div>
   <div class="callout red" style="margin-top:22px"><b>${T(L('3 решения блокируют старт.','3 decisions block the start.'))}</b> ${T(L('Конфликт дат Модулей 2 и 3 (оба в ноябре 2026) · цена за семью не задана · набор первой группы не закрыт. Пока они не решены, бюджет и экономика остаются гипотезой.','Module 2 & 3 date clash (both November 2026) · price per family not set · first cohort not closed. Until resolved, budget and economics stay hypothetical.'))}</div>
   <div class="split" style="margin-top:8px">
@@ -515,7 +515,7 @@ function vTeam(){
   return `<h2 class="sec">${T(UI.team)}</h2>
   <p class="lead">${T(L('Три зоны ответственности. Галия задаёт направление и закрывает отношения, Алишер отвечает за содержание и реализацию, Бруна держит операции и сроки.','Three zones of responsibility. Galiya sets direction and closes relationships, Alisher owns content and delivery, Bruna runs operations and deadlines.'))}</p>
   <div class="grid g3">
-  ${['galiya','alisher','bruna'].map(k=>{const r=TEAM[k];return `<div class="role ${r.cls}"><div class="hd"><div class="av">${r.av}</div><div class="nm">${T(r.name)}</div><div class="rl">${T(r.role)}</div></div>
+  ${['galiya','alisher','bruna'].map(k=>{const r=TEAM[k];return `<div class="role ${r.cls}"><div class="hd" style="position:relative"><div class="av">${r.av}</div><div class="nm">${T(r.name)}</div><div class="rl">${T(r.role)}</div><button class="ib" onclick="editTeamMember('${k}')" style="position:absolute;top:14px;right:14px;background:rgba(255,255,255,.15);color:#fff;font-size:12px;padding:4px 8px;border-radius:7px">✏️</button></div>
     <div class="bd"><div class="h">${T(L('Зона ответственности','Area of responsibility'))}</div><ul>${r.own.map(x=>`<li>${esc(T(x))}</li>`).join('')}</ul>
       <div class="h">${T(L('Фокус контроля','Control focus'))}</div><ul>${r.focus.map(x=>`<li>${esc(T(x))}</li>`).join('')}</ul>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="mini">${T(L('Готовность зоны','Zone readiness'))}</span><span class="pill">${ownerPct(k)}%</span></div>
@@ -717,6 +717,35 @@ function saveModuleEdit(i){
   closeModal();render();toast(T(L('Модуль обновлён','Module updated')));
 }
 
+function editTeamMember(k){
+  const r=TEAM[k];
+  const resps=(r.resp||[]).map(x=>T(x)).join('\n');
+  const focuses=(r.focus||[]).map(x=>T(x)).join('\n');
+  openModal(`<h3>${T(r.name)} — ${T(L('Редактировать','Edit'))}</h3>
+    <div class="grid g2">
+      <div class="field"><label>${T(L('Имя (RU)','Name (RU)'))}</label><input id="tm_nru" type="text" value="${esc(r.name.ru||T(r.name))}"></div>
+      <div class="field"><label>${T(L('Имя (EN)','Name (EN)'))}</label><input id="tm_nen" type="text" value="${esc(r.name.en||T(r.name))}"></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>${T(L('Роль (RU)','Role (RU)'))}</label><input id="tm_rru" type="text" value="${esc(r.role.ru||T(r.role))}"></div>
+      <div class="field"><label>${T(L('Роль (EN)','Role (EN)'))}</label><input id="tm_ren" type="text" value="${esc(r.role.en||T(r.role))}"></div>
+    </div>
+    <div class="field"><label>${T(L('Обязанности (каждая с новой строки)','Responsibilities (one per line)'))}</label><textarea id="tm_resp" rows="4" style="width:100%;resize:vertical;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:var(--body)">${esc(resps)}</textarea></div>
+    <div class="field"><label>${T(L('Фокус (каждый с новой строки)','Focus items (one per line)'))}</label><textarea id="tm_focus" rows="3" style="width:100%;resize:vertical;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:var(--body)">${esc(focuses)}</textarea></div>
+    <div class="modal-ft"><button class="btn gh sm" onclick="closeModal()">${T(L('Отмена','Cancel'))}</button><button class="btn pri sm" onclick="saveTeamEdit('${k}')">${T(L('Сохранить','Save'))}</button></div>`);
+}
+function saveTeamEdit(k){
+  const r=TEAM[k];
+  r.name={ru:$('#tm_nru').value||T(r.name),en:$('#tm_nen').value||T(r.name)};
+  r.role={ru:$('#tm_rru').value||T(r.role),en:$('#tm_ren').value||T(r.role)};
+  const parseLines=id=>$('#'+id).value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>({ru:s,en:s}));
+  r.resp=parseLines('tm_resp');
+  r.focus=parseLines('tm_focus');
+  const saved={};['galiya','alisher','bruna'].forEach(key=>{saved[key]={name:TEAM[key].name,role:TEAM[key].role,resp:TEAM[key].resp,focus:TEAM[key].focus}});
+  store.set('team',saved);
+  closeModal();render();toast(T(L('Участник обновлён','Team member updated')));
+}
+
 let docCat='all';
 function vDocs(){
   const list=DOCS.filter(d=>docCat==='all'||d.cat===docCat);
@@ -832,6 +861,7 @@ function copyMsg(){const m=$('#nmsg').value;navigator.clipboard?.writeText(m).th
 /* ============ INIT ============ */
 // Restore saved module edits
 (()=>{const saved=store.get('modules',null);if(saved&&Array.isArray(saved))saved.forEach((s,i)=>{if(MODULES[i])Object.assign(MODULES[i],s)})})();
+(()=>{const saved=store.get('team',null);if(saved&&typeof saved==='object'){['galiya','alisher','bruna'].forEach(k=>{if(saved[k]&&TEAM[k])Object.assign(TEAM[k],saved[k])})}})();
 
 document.documentElement.lang=LANG;
 syncLangUI();buildNav();buildRoleChips();go('overview');
